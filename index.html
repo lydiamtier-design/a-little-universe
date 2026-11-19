@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>星球漫游指南 · 【N 岁生日快乐】</title>
+<meta name="description" content="一颗一颗走过来的星球，都与你有关。">
+<!-- 分享卡片上的名字（网页本身不动，只影响链接预览） -->
+<meta property="og:title" content="星球漫游指南 · 【N 岁生日快乐】">
+<meta property="og:description" content="一颗一颗走过来的星球，都与你有关。">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#FBF6EA">
+<link rel="stylesheet" href="assets/css/book.css?v=2078">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='17' r='11' fill='%23F1DFA8'/%3E%3Ccircle cx='13' cy='14' r='3' fill='%23C95858'/%3E%3Cellipse cx='16' cy='17' rx='15' ry='5' fill='none' stroke='%23A77D54' stroke-width='1.2'/%3E%3C/svg%3E">
+</head>
+<body>
+
+<!-- 撕边滤镜：把信纸/导语框的四条边都做成不规则撕纸质感（任意尺寸自适应） -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <filter id="torn" x="-40%" y="-40%" width="180%" height="180%">
+    <feTurbulence type="fractalNoise" baseFrequency="0.035 0.04" numOctaves="5" seed="7" result="noise"/>
+    <feDisplacementMap in="SourceGraphic" in2="noise" scale="30" xChannelSelector="R" yChannelSelector="G"/>
+  </filter>
+  <filter id="torn-sm" x="-40%" y="-40%" width="180%" height="180%">
+    <feTurbulence type="fractalNoise" baseFrequency="0.05 0.055" numOctaves="5" seed="3" result="noise"/>
+    <feDisplacementMap in="SourceGraphic" in2="noise" scale="15" xChannelSelector="R" yChannelSelector="G"/>
+  </filter>
+</svg>
+
+<!-- ============================================================
+     开场页（借 littleprince.dev 的骨架）
+     暗夜星空 + 官方主视觉 + 「点击 · 开始旅程」+ 资源加载进度
+     点一下才进入TA的星球。
+     ============================================================ -->
+<div id="front" aria-hidden="false">
+  <img id="art" src="assets/lp/keyart.webp" alt="小王子站在星球上看云海" decoding="async">
+  <div id="wash"></div>
+  <div id="frontStage">
+    <div id="frontTitle">
+      <div class="ft-name">星球漫游指南</div>
+      <div class="ft-latin">A LITTLE UNIVERSE</div>
+      <div class="ft-sub">TA，【N 岁生日快乐】！<br>欢迎来到TA 的小宇宙。八颗星球，慢慢逛。</div>
+    </div>
+    <div id="hint"><span>开启旅行</span><span class="ft-dot">·</span><span>GO</span></div>
+    <div id="load">
+      <div id="intro">正在准备TA 的小宇宙</div>
+      <div id="track"><div id="fill"></div><div id="tip"></div></div>
+      <div id="pct"><span>0%</span></div>
+    </div>
+    <div id="note">八颗星球，慢慢逛。</div>
+  </div>
+</div>
+
+<div id="paper-bg" aria-hidden="true"></div>
+<div id="scene-bg" aria-hidden="true"></div>
+
+<header class="hdr">
+  <button class="hdr-btn map-planet-btn" id="btnMap" aria-label="打开星球地图" title="回到星球地图">
+    <img class="map-planet-img" src="assets/lpnav/p1.webp" alt="" aria-hidden="true">
+    <span>星球地图</span>
+  </button>
+  <div class="hdr-title" id="hdrTitle" aria-live="polite">星球漫游指南</div>
+  <div class="hdr-right">
+    <button class="hdr-btn music-btn" id="btnMusic" aria-label="播放背景音乐" aria-pressed="false" style="width:38px;padding:0;">♪</button>
+  </div>
+</header>
+
+<main id="stage" role="main"></main>
+
+<footer class="ftr">
+  <button class="ftr-btn" id="btnPrev" aria-label="上一站">← 上一站</button>
+  <div class="ftr-dots" id="dots" aria-hidden="true"></div>
+  <button class="ftr-btn" id="btnNext" aria-label="下一站">下一站 →</button>
+</footer>
+
+<div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="modalT" aria-hidden="true">
+  <div class="modal-in">
+    <button class="modal-close" id="modalClose" aria-label="关闭">✕</button>
+    <div class="m-t" id="modalT">小提示</div>
+    <div class="m-b" id="modalB"></div>
+  </div>
+</div>
+
+<button class="corner-gift" id="cornerGift" aria-label="角落里藏着一点东西">
+  <span></span>
+  <img src="assets/art/planet.png" alt="">
+</button>
+
+<!-- 右下角唯一的返回按钮：一颗带金光的星球（原左上角那颗挪到这里） -->
+<button id="nextArrow" aria-label="返回星球导航" title="返回星球导航">
+  <span class="na-planet" aria-hidden="true">
+    <img src="assets/lpnav/p1.webp" alt="">
+    <span class="na-stars"></span>
+    <span class="na-halo"></span>
+  </span>
+  <span class="na-lbl">返回星球导航</span>
+</button>
+
+
+<audio id="bgm" loop preload="auto" playsinline src="assets/placeholder/silence.wav"></audio>
+<!-- 看信专用：陈奕迅《陪你度过漫长岁月》，开信切进来，读完信保持 -->
+<audio id="bgm2" loop preload="auto" playsinline src="assets/placeholder/silence.wav"></audio>
+<audio id="voice" preload="none" playsinline type="audio/mp4" src="assets/placeholder/silence.wav"></audio>
+
+<script src="assets/js/letter.js?v=2078"></script>
+<script src="assets/js/corners.js?v=2078"></script>
+<script src="assets/js/editor.js?v=2078"></script>
+<script src="assets/js/chapters.js?v=2078"></script>
+<script src="assets/js/photoswap.js?v=2078"></script>
+<script src="assets/js/sfx.js?v=2078"></script>
+<script src="assets/js/game-map.js?v=2078"></script>
+<script src="assets/js/games-egg.js?v=2078"></script>
+<script src="assets/js/games-fit.js?v=2078"></script>
+<script src="assets/js/games-quiz.js?v=2078"></script>
+<script src="assets/placeholder/list.js"></script>
+<script src="assets/js/reel.js?v=2078"></script>
+<script src="assets/js/front.js?v=2078"></script>
+<script src="assets/js/app.js?v=2078"></script>
+</body>
+</html>

@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 460 460" width="460" height="460">
+  <defs>
+    <radialGradient id="body" cx="34%" cy="26%" r="86%">
+      <stop offset="0%"  stop-color="#A9754C"/>
+      <stop offset="30%" stop-color="#7B4A2A"/>
+      <stop offset="62%" stop-color="#54331D"/>
+      <stop offset="100%" stop-color="#2A1709"/>
+    </radialGradient>
+    <radialGradient id="core" cx="42%" cy="34%" r="72%">
+      <stop offset="0%" stop-color="#3E2A18"/>
+      <stop offset="100%" stop-color="#1B1108"/>
+    </radialGradient>
+    <radialGradient id="shade" cx="50%" cy="50%" r="52%">
+      <stop offset="70%" stop-color="#000000" stop-opacity="0"/>
+      <stop offset="100%" stop-color="#000000" stop-opacity=".55"/>
+    </radialGradient>
+    <filter id="b1" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="7"/></filter>
+    <filter id="b2" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="3"/></filter>
+  </defs>
+
+  <!-- 地面阴影 -->
+  <ellipse cx="232" cy="408" rx="140" ry="22" fill="#000" opacity=".45" filter="url(#b1)"/>
+  <!-- 蛋体 -->
+  <ellipse cx="230" cy="222" rx="178" ry="186" fill="#1A0E05" opacity=".55" filter="url(#b1)"/>
+  <ellipse cx="230" cy="216" rx="172" ry="180" fill="url(#body)"/>
+  <ellipse cx="230" cy="216" rx="172" ry="180" fill="url(#shade)"/>
+  <!-- 松花纹 -->
+  <g stroke="#E8C79A" stroke-width="2.8" fill="none" opacity=".34" stroke-linecap="round">
+    <path d="M120 150 q26 -16 52 -2 M146 148 l-6 22 M146 148 l10 18"/>
+    <path d="M300 168 q30 -20 58 -6 M329 162 l-8 24 M329 162 l12 20"/>
+    <path d="M96 262 q28 -18 54 -4 M123 258 l-8 24 M123 258 l12 22"/>
+    <path d="M318 286 q28 -18 54 -4 M345 282 l-8 24 M345 282 l12 22"/>
+    <path d="M156 330 q28 -18 54 -4 M183 326 l-8 24 M183 326 l12 22"/>
+    <path d="M258 340 q28 -18 54 -4 M285 336 l-8 24 M285 336 l12 22"/>
+    <path d="M186 116 q26 -14 50 -2 M211 114 l-6 20 M211 114 l10 16"/>
+    <path d="M240 108 q26 -14 50 -2 M265 106 l-6 20 M265 106 l10 16"/>
+  </g>
+  <!-- 芯 -->
+  <ellipse cx="238" cy="232" rx="104" ry="98" fill="url(#core)"/>
+  <ellipse cx="238" cy="232" rx="104" ry="98" fill="url(#shade)" opacity=".7"/>
+  <ellipse cx="212" cy="206" rx="26" ry="16" fill="#C7A57C" opacity=".3" filter="url(#b2)"/>
+  <!-- 高光 -->
+  <ellipse cx="178" cy="140" rx="52" ry="34" fill="#FFF2DC" opacity=".34" transform="rotate(-26 178 140)" filter="url(#b2)"/>
+  <ellipse cx="164" cy="122" rx="20" ry="11" fill="#FFFFFF" opacity=".4" transform="rotate(-24 164 122)"/>
+</svg>

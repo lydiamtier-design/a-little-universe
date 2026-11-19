@@ -1,0 +1,1386 @@
+/* ==========================================================================
+   《TA小王子 · 星辰之旅》· 3D 立体弹出书（Pop-up Book）
+   第 2 部分 · CSS 样式层
+   --------------------------------------------------------------------------
+   目录
+     01  设计变量（颜色 / 阴影 / 字体 / 缓动）
+     02  基础重置与桌面
+     03  台灯光源与纸纹
+     04  顶栏 + 书体容器（3D 透视机构）
+     05  书页纸面（翻页引擎的实体纸张）
+     06  通用部件：金箔标题 / 站立小人 / 底座投影 / 纸雕卡 / 胶带
+     07  第 1 页 · 封面
+     08  第 2 页 · 档案
+     09  第 3 页 · 鸡蛋王国
+     10  第 4 页 · 地图
+     11  第 5 页 · 相册
+     12  第 6 页 · 封底
+     13  翻页控件
+     14  响应式
+     15  无插件兜底（CDN 挂掉时的静态翻页）
+   ========================================================================== */
+
+
+/* ==========================================================================
+   01 设计变量
+   --------------------------------------------------------------------------
+   全站只在这里调色。改颜色 / 改阴影强度，改这一个 :root 就够。
+   阴影方向铁律：光源在【左上】，所以——
+     · 高光（inset 白）永远在 top / left
+     · 投影（外阴影）永远偏 bottom / right
+   任何一个部件都不要反向，否则立刻显出"廉价感"。
+   ========================================================================== */
+:root {
+  /* —— 色彩（低饱和 / 复古） —— */
+  --c-paper:      #F2E7CC;   /* 羊皮纸：页面主底 */
+  --c-paper-2:    #EADCC0;   /* 羊皮纸暗调 */
+  --c-kraft:      #DDC9A5;   /* 牛皮纸黄：卡片 */
+  --c-kraft-2:    #CBB388;   /* 牛皮纸深：卡片第二层 */
+  --c-edge:       #B79E76;   /* 纸边线 */
+  --c-gold:       #B08640;   /* 复古金 */
+  --c-gold-hi:    #EBD3A2;   /* 金的高光（受光面） */
+  --c-gold-deep:  #6E4A18;   /* 金的暗面（背光面） */
+  --c-navy:       #2E3F58;   /* 深空蓝 */
+  --c-navy-2:     #1F2B3A;
+  --c-maroon:     #8C3A33;   /* 暗红：印章 / 强调 */
+  --c-ink:        #3B3128;   /* 正文墨色 */
+  --c-ink-2:      #6A5A47;   /* 次要文字 */
+  --c-ink-3:      #8B7860;   /* 辅助文字 */
+
+  /* —— 纸张厚度：硬阴影一层层往外退，形成"这一叠纸"的物理厚度 —— */
+  --sh-paper:
+    /* 受光边：左上白线 */
+    inset 0 1px 0 rgba(255, 252, 242, .90),
+    inset 1px 0 0 rgba(255, 252, 242, .55),
+    /* 背光边：右下暗线 */
+    inset 0 -1px 0 rgba(126, 100, 66, .28),
+    inset -1px 0 0 rgba(126, 100, 66, .16),
+    /* 纸厚：三层逐级变深（硬阴影，不带模糊，才有"切面"感） */
+    1.5px 2px 0 -.5px #E6D5B2,
+    3px 4px 0 -1px #D6C29A,
+    5px 7px 0 -2px #C6AF84,
+    /* 投影：柔和弥散 */
+    10px 16px 26px -10px rgba(86, 66, 42, .42),
+    22px 34px 54px -26px rgba(86, 66, 42, .34);
+
+  /* 卡片比整页薄一档 */
+  --sh-card:
+    inset 0 1px 0 rgba(255, 252, 242, .85),
+    inset 0 -1px 0 rgba(126, 100, 66, .22),
+    1px 1.5px 0 -.5px #E6D5B2,
+    2.5px 3.5px 0 -1px #D2BD93,
+    4px 6px 0 -2px #C0A87C,
+    7px 11px 18px -8px rgba(86, 66, 42, .40),
+    14px 22px 34px -18px rgba(86, 66, 42, .30);
+
+  /* hover 抬起：影子拉长、变淡 → 视觉上离纸面更远 */
+  --sh-lift:
+    inset 0 1px 0 rgba(255, 252, 242, .95),
+    inset 0 -1px 0 rgba(126, 100, 66, .20),
+    2px 2.5px 0 -.5px #E6D5B2,
+    4px 5.5px 0 -1px #D2BD93,
+    6.5px 9px 0 -2px #C0A87C,
+    14px 22px 30px -8px rgba(86, 66, 42, .34),
+    26px 40px 60px -24px rgba(86, 66, 42, .28);
+
+  /* 按下：影子收紧、变深 → 视觉上贴回纸面 */
+  --sh-press:
+    inset 0 2px 3px rgba(126, 100, 66, .30),
+    inset 0 1px 0 rgba(255, 252, 242, .35),
+    1px 1px 0 0 #D8C49C,
+    3px 5px 10px -4px rgba(86, 66, 42, .55);
+
+  /* —— 字体 —— */
+  --f-serif: "Songti SC", "SimSun", "Noto Serif SC", Georgia, serif;
+  --f-hand:  "Kaiti SC", "STKaiti", "KaiTi", "Songti SC", serif;
+  --f-sans:  "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+
+  /* —— 全局缓动（你指定的那条曲线，所有过渡统一用它） —— */
+  --ease: cubic-bezier(.25, .8, .25, 1);
+}
+
+
+/* ==========================================================================
+   02 基础重置与桌面
+   ========================================================================== */
+*, *::before, *::after { box-sizing: border-box; }
+
+html, body { height: 100%; }
+
+body {
+  margin: 0;
+  font-family: var(--f-serif);
+  color: var(--c-ink);
+  /* 桌面：比纸更深的暖木色，让整本书"浮"出来 */
+  background-color: #4A3B2C;
+  background-image:
+    radial-gradient(120% 90% at 18% 6%, rgba(255, 226, 178, .22), rgba(255, 226, 178, 0) 58%),
+    linear-gradient(160deg, #5A4834 0%, #46382A 46%, #35291E 100%);
+  background-attachment: fixed;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+
+img { max-width: 100%; border: 0; }
+button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; }
+
+/* 桌面上的细木纹（纯 CSS，不额外加载图片） */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  opacity: .30;
+  background-image:
+    repeating-linear-gradient(92deg,
+      rgba(0, 0, 0, .10) 0 2px,
+      rgba(255, 255, 255, .05) 2px 3px,
+      rgba(0, 0, 0, 0) 3px 9px),
+    repeating-linear-gradient(88deg,
+      rgba(255, 220, 170, .06) 0 1px,
+      rgba(0, 0, 0, 0) 1px 17px);
+  mix-blend-mode: overlay;
+}
+
+
+/* ==========================================================================
+   03 台灯光源 + 纸纹
+   --------------------------------------------------------------------------
+   主光源：左上角一盏暖色台灯。
+   这两层都是"光照"，不是"装饰"——所以 pointer-events:none，绝不挡点击。
+   ========================================================================== */
+.lamp {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background:
+    /* 灯芯：左上角一小片暖光 */
+    radial-gradient(58% 46% at 14% 4%,
+      rgba(255, 232, 186, .40) 0%,
+      rgba(255, 226, 178, .18) 34%,
+      rgba(255, 226, 178, 0) 72%),
+    /* 全局压暗：右下角更暗，把视线推回左上 */
+    radial-gradient(120% 120% at 14% 4%,
+      rgba(0, 0, 0, 0) 40%,
+      rgba(30, 20, 12, .34) 100%);
+}
+
+/* 整屏极淡的纸纤维颗粒（叠在最上层，让 UI 和插画统一到"同一张纸"上） */
+.grain {
+  position: fixed;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  opacity: .16;
+  mix-blend-mode: multiply;
+  background-image: url("../art/paper-sm.jpg");
+  background-size: 320px 320px;
+}
+
+
+/* ==========================================================================
+   04 顶栏 + 书体容器（3D 透视机构）
+   ========================================================================== */
+
+.site-hd {
+  position: relative;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 18px clamp(16px, 4vw, 46px) 0;
+  font-family: var(--f-sans);
+  font-size: 12px;
+  letter-spacing: .22em;
+  color: rgba(246, 232, 205, .58);
+  text-transform: uppercase;
+}
+
+.site-hd__mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+}
+.site-hd__mark i {
+  width: 7px; height: 7px;
+  border-radius: 50%;
+  background: var(--c-gold-hi);
+  box-shadow: 0 0 0 3px rgba(235, 211, 162, .16), 0 1px 3px rgba(0, 0, 0, .5);
+}
+
+/* —— 舞台：负责居中 + 承载透视 —— */
+.stage {
+  position: relative;
+  z-index: 4;
+  display: grid;
+  place-items: center;
+  padding: 10px 0 8px;
+}
+
+/* 书的"逻辑尺寸"。宽高比 = 双页展开 1040 : 700
+   高度同时受视口高度约束，避免笔记本小屏要把书切掉 */
+.book-stage {
+  --pw: min(94vw, 1040px, calc((100vh - 214px) * 1.4857));
+  width: var(--pw);
+  height: calc(var(--pw) * .6731);   /* 700 / 1040 */
+  position: relative;
+
+  /* 镜头：2000px 的焦段，接近人眼俯看桌面的视角 */
+  perspective: 2000px;
+  perspective-origin: 50% 26%;
+}
+
+/* 书本在桌面上微微后仰：rotateX(6deg)。
+   注意：角度别超过 8°，再大翻页引擎的边角命中会开始偏（引擎用矩形算坐标）。 */
+.book-tilt {
+  position: absolute;
+  inset: 0;
+  transform: rotateX(6deg);
+  transform-style: preserve-3d;
+}
+
+/* 桌面投影：书压在桌上那一大团软影，偏右下 */
+.book-shadow {
+  position: absolute;
+  left: 3%;
+  right: -3%;
+  top: 8%;
+  bottom: -5%;
+  z-index: 0;
+  pointer-events: none;
+  border-radius: 42% 42% 46% 46% / 30% 30% 40% 40%;
+  background: radial-gradient(closest-side,
+    rgba(20, 13, 7, .58) 0%,
+    rgba(20, 13, 7, .34) 46%,
+    rgba(20, 13, 7, 0) 78%);
+  filter: blur(18px);
+  transform: translate(14px, 12px);
+}
+
+/* 书壳：比内页大一圈，露出深色的封皮边，暗示"这本书有厚度" */
+.book-board {
+  position: absolute;
+  inset: -11px -10px -13px -10px;
+  z-index: 1;
+  pointer-events: none;
+  border-radius: 5px;
+  background:
+    linear-gradient(158deg, #57422C 0%, #3E2E1E 42%, #2A1E14 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 226, 178, .26),
+    inset 0 -2px 0 rgba(0, 0, 0, .55),
+    0 2px 0 #241A11,
+    0 4px 0 #1D150E,
+    8px 14px 24px -6px rgba(10, 6, 3, .70),
+    26px 40px 60px -22px rgba(10, 6, 3, .60);
+}
+
+/* 引擎挂载点。JS 会把它撑成父容器的实际像素尺寸（stretch 模式的关键） */
+.book {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  background: transparent;
+}
+
+
+/* ==========================================================================
+   05 书页纸面
+   --------------------------------------------------------------------------
+   · .page 由引擎接管尺寸与定位，这里只管"纸长什么样"
+   · 内容全部放在 .pg-inner 里，并且 overflow:hidden —— 溢出的内容会在翻页
+     形变时被拉出纸面，是 StPageFlip 最常见的破图原因
+   ========================================================================== */
+.page {
+  background-color: var(--c-paper);
+  background-image:
+    /* 受光到背光的过渡（左上亮、右下暗，跟台灯一致） */
+    linear-gradient(118deg,
+      rgba(255, 253, 244, .50) 0%,
+      rgba(255, 253, 244, 0) 34%,
+      rgba(120, 92, 58, .05) 78%,
+      rgba(120, 92, 58, .11) 100%),
+    url("../art/paper.jpg");
+  background-size: cover, cover;
+  background-position: center, center;
+  background-repeat: no-repeat;
+  /* 纸边：一圈极细的内阴影，看起来是"一张纸"而不是一个 div */
+  box-shadow:
+    inset 0 0 0 1px rgba(160, 134, 96, .30),
+    inset 0 0 34px rgba(120, 90, 55, .07);
+}
+
+/* 页内容器：所有排版都在这里。
+   font-size 用视口单位驱动，内部全部写 em —— 页宽变化时整页等比缩放 */
+.pg-inner {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;            /* 铁律：不能溢出，否则翻页形变会破图 */
+  padding: 1.55em 1.45em 1.2em;
+  font-size: clamp(10.5px, 1.32vw, 15.5px);
+  line-height: 1.7;
+  display: flex;
+  flex-direction: column;
+  /* 每页自带一层很淡的纸面明暗，跟整页光源对齐 */
+  background-image: radial-gradient(120% 80% at 12% 2%,
+    rgba(255, 252, 240, .40), rgba(255, 252, 240, 0) 62%);
+}
+
+/* 页码（右下角，衬线小字） */
+.pg-no {
+  position: absolute;
+  right: 1.1em;
+  bottom: .9em;
+  font-family: var(--f-serif);
+  font-size: .62em;
+  letter-spacing: .3em;
+  color: var(--c-ink-3);
+  opacity: .75;
+}
+
+/* 页眉小标 */
+.pg-kicker {
+  margin: 0 0 .55em;
+  font-family: var(--f-sans);
+  font-size: .68em;
+  letter-spacing: .32em;
+  text-transform: uppercase;
+  color: var(--c-ink-3);
+}
+
+/* 页标题 */
+.pg-title {
+  margin: 0 0 .28em;
+  font-size: 1.72em;
+  line-height: 1.35;
+  letter-spacing: .06em;
+}
+
+.pg-lead {
+  margin: 0 0 1.1em;
+  font-size: .84em;
+  color: var(--c-ink-2);
+  letter-spacing: .03em;
+}
+
+
+/* ==========================================================================
+   06 通用部件
+   ========================================================================== */
+
+/* —— 6.1 烫金浮雕字 ——
+   不用任何滤镜 / background-clip，保证文字边缘绝对清晰。
+   浮雕 = 上缘浅金高光 + 下缘深金暗边 + 一层偏移投影。 */
+.gold {
+  color: var(--c-gold);
+  text-shadow:
+    /* 上缘受光 */
+    0 1px 0 var(--c-gold-hi),
+    0 1px 0.5px rgba(255, 250, 232, .55),
+    /* 下缘背光 */
+    0 -1px 0 var(--c-gold-deep),
+    /* 厚度 */
+    1px 2px 0 #8A6528,
+    2px 3px 0 rgba(110, 74, 24, .55),
+    /* 落在纸上的投影 */
+    2px 4px 3px rgba(74, 48, 12, .28),
+    0 0 0.6px rgba(110, 74, 24, .45);
+}
+
+/* —— 6.2 站立的小人 ——
+   位置全部由 inline 的 --l / --r / --w / --b 控制。
+   底部留白 + 落地椭圆影 + drop-shadow(偏右下)，才有"站在纸上"的重量。 */
+.char {
+  position: absolute;
+  left: var(--l, auto);
+  right: var(--r, auto);
+  bottom: var(--b, .2em);
+  width: var(--w, 30%);
+  margin: 0;
+  z-index: var(--z, 2);
+  pointer-events: none;        /* 别挡翻页手势 */
+  transform: translateZ(26px); /* 在页面平面之上，形成纸雕层 */
+}
+
+.char img {
+  display: block;
+  width: 100%;
+  height: auto;
+  -webkit-user-drag: none;
+  /* 投影偏右下（光源在左上）；两层：一层贴地实、一层远、一层很淡 */
+  filter:
+    drop-shadow(5px 14px 9px rgba(74, 52, 28, .26))
+    drop-shadow(2px 4px 2px rgba(74, 52, 28, .20));
+}
+
+/* 底座投影：贴地的那一层最实，越往外越散 */
+.char-ground {
+  position: absolute;
+  left: 50%;
+  bottom: -2%;
+  width: 82%;
+  height: 9%;
+  transform: translateX(-50%);
+  border-radius: 50%;
+  background: radial-gradient(closest-side,
+    rgba(58, 40, 22, .38) 0%,
+    rgba(58, 40, 22, .18) 52%,
+    rgba(58, 40, 22, 0) 76%);
+  filter: blur(1.5px);
+  z-index: -1;
+}
+
+/* —— 6.3 视差容器 ——
+   JS 只在 .stage 上写 --px / --py（范围 -1 ~ 1），
+   每个元素自己用 --par 决定"动多少像素"，越靠前动得越多。 */
+.par {
+  --par: 8;
+  transform: translate3d(calc(var(--px, 0) * var(--par) * 1px),
+                         calc(var(--py, 0) * var(--par) * .62px), 0);
+  transition: transform .18s linear;
+  will-change: transform;
+  /* 这一层只是"位移容器"，绝不能吃点击 —— 否则会挡住翻页引擎的纸角命中 */
+  pointer-events: none;
+}
+
+/* —— 6.4 纸雕卡片（本项目最核心的一个组件） —— */
+.paper-card {
+  position: relative;
+  background-color: var(--c-kraft);
+  background-image:
+    linear-gradient(158deg, rgba(255, 253, 244, .62), rgba(255, 253, 244, 0) 46%),
+    url("../art/paper-kraft.jpg");
+  background-size: cover, cover;
+  border-radius: 2px;
+  box-shadow: var(--sh-card);
+  transition: transform .3s var(--ease), box-shadow .3s var(--ease);
+}
+
+.paper-card:hover {
+  transform: translate(-1px, -3px);
+  box-shadow: var(--sh-lift);
+}
+
+/* 按下：整体下沉 + 影子收紧，做出"真的被手指按下去"的反馈 */
+.paper-card:active {
+  transform: translate(2px, 3px);
+  box-shadow: var(--sh-press);
+  transition-duration: .12s;
+}
+
+/* —— 6.5 胶带贴痕 ——
+   半透明 + 两端毛边 + 一点点反光，模拟透明胶带贴在纸上 */
+.tape {
+  position: absolute;
+  width: 4.6em;
+  height: 1.5em;
+  background:
+    linear-gradient(180deg,
+      rgba(255, 252, 240, .82) 0%,
+      rgba(246, 238, 216, .58) 42%,
+      rgba(238, 228, 202, .70) 100%);
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, .6) inset,
+    0 1px 2px rgba(90, 70, 40, .28),
+    0 0 0 .5px rgba(180, 160, 120, .30);
+  opacity: .92;
+  z-index: 4;
+  pointer-events: none;
+}
+/* 两端做成锯齿毛边 */
+.tape::before, .tape::after {
+  content: "";
+  position: absolute;
+  top: 0; bottom: 0;
+  width: .5em;
+  background: inherit;
+}
+.tape::before { left: -.42em; clip-path: polygon(100% 0, 0 14%, 26% 30%, 0 48%, 24% 66%, 0 84%, 100% 100%); }
+.tape::after  { right: -.42em; clip-path: polygon(0 0, 100% 14%, 74% 30%, 100% 48%, 76% 66%, 100% 84%, 0 100%); }
+
+
+/* ==========================================================================
+   07 第 1 页 · 封面
+   --------------------------------------------------------------------------
+   封面是单独一张（showCover:true），所以它要像一本合上的书那样"立得住"：
+   压凹的边框 + 烫金书名 + 两个站在页面上的人 + 一封信。
+   ========================================================================== */
+.page-cover .pg-inner {
+  align-items: center;
+  text-align: center;
+  padding: 2em 1.6em 1.4em;
+  justify-content: flex-start;
+}
+
+/* 压凹边框：外深内浅两道线，做出"压进去"的凹槽 */
+.cov-frame {
+  position: absolute;
+  inset: .85em;
+  border-radius: 2px;
+  pointer-events: none;
+  box-shadow:
+    inset 0 0 0 1px rgba(140, 112, 72, .42),      /* 外线：暗 */
+    inset 0 0 0 4.5em rgba(255, 252, 240, .10),
+    inset 0 1px 2px rgba(120, 92, 58, .28),        /* 凹槽内影 */
+    0 1px 0 rgba(255, 253, 244, .70),              /* 凹槽外沿高光 */
+    0 0 0 1px rgba(255, 253, 244, .40);
+}
+
+/* 四角的金线角饰 */
+.cov-frame::before, .cov-frame::after {
+  content: "";
+  position: absolute;
+  width: 2.4em; height: 2.4em;
+  border: 1px solid rgba(176, 134, 64, .55);
+  box-shadow: 0 0 0 1px rgba(255, 250, 232, .30);
+}
+.cov-frame::before { left: .8em;  top: .8em;    border-right: 0; border-bottom: 0; }
+.cov-frame::after  { right: .8em; bottom: .8em; border-left: 0;  border-top: 0; }
+
+.cov-kicker {
+  position: relative;
+  margin: .2em 0 0;
+  font-family: var(--f-sans);
+  font-size: .58em;
+  letter-spacing: .42em;
+  color: var(--c-ink-3);
+  text-transform: uppercase;
+}
+
+.cov-title {
+  position: relative;
+  margin: .55em 0 .1em;
+  font-size: 2.5em;
+  line-height: 1.28;
+  letter-spacing: .16em;
+  text-indent: .16em;   /* 抵消最后一个字的字距，让标题真正居中 */
+  font-weight: 700;
+}
+
+.cov-sub {
+  position: relative;
+  margin: .8em 0 0;
+  font-size: .74em;
+  letter-spacing: .16em;
+  color: var(--c-ink-2);
+}
+
+/* 一条中间的金色分隔线，两端渐隐 */
+.cov-rule {
+  position: relative;
+  width: 62%;
+  height: 1px;
+  margin: 1.15em 0 0;
+  background: linear-gradient(90deg,
+    rgba(176, 134, 64, 0),
+    rgba(176, 134, 64, .62) 22%,
+    rgba(120, 84, 30, .80) 50%,
+    rgba(176, 134, 64, .62) 78%,
+    rgba(176, 134, 64, 0));
+  box-shadow: 0 1px 0 rgba(255, 250, 232, .55);
+}
+.cov-rule::after {
+  content: "✦";
+  position: absolute;
+  left: 50%; top: 50%;
+  transform: translate(-50%, -52%);
+  font-size: .62em;
+  color: var(--c-gold);
+  background: var(--c-paper);
+  padding: 0 .5em;
+  text-shadow: 0 1px 0 rgba(255, 250, 232, .8);
+}
+
+/* 封面上的两个小人：站在一条"纸边"上 */
+.cov-cast {
+  position: relative;
+  flex: 1;
+  width: 100%;
+  min-height: 0;
+  margin-top: .4em;
+}
+
+/* 小人的落脚线：一条极淡的地平线，把两个人钉在同一张纸上 */
+.cov-cast::after {
+  content: "";
+  position: absolute;
+  left: 8%; right: 8%;
+  bottom: 1.05em;
+  height: 1px;
+  background: linear-gradient(90deg,
+    rgba(140, 112, 72, 0), rgba(140, 112, 72, .30) 30%,
+    rgba(140, 112, 72, .30) 70%, rgba(140, 112, 72, 0));
+}
+
+/* 信封按钮 */
+.envelope {
+  position: relative;
+  display: block;
+  width: 58%;
+  margin: 0 0 .5em;
+  padding: 1.05em 1em 1em;
+  border-radius: 2px;
+  background-color: #E8D6AE;
+  background-image:
+    linear-gradient(168deg, rgba(255, 253, 244, .75), rgba(255, 253, 244, 0) 52%),
+    url("../art/paper-kraft.jpg");
+  background-size: cover, cover;
+  box-shadow: var(--sh-card);
+  transition: transform .3s var(--ease), box-shadow .3s var(--ease);
+  transform: translateZ(34px);
+}
+
+/* 信封的翻盖：三角形，用 border 画，随 hover 张开 */
+.env-flap {
+  position: absolute;
+  left: 0; right: 0; top: 0;
+  height: 0;
+  padding-bottom: 34%;
+  overflow: hidden;
+  transform-origin: 50% 0;
+  transition: transform .45s var(--ease);
+  filter: drop-shadow(0 1px 1px rgba(120, 92, 58, .35));
+}
+.env-flap::before {
+  content: "";
+  position: absolute;
+  left: 0; top: 0; right: 0;
+  height: 0;
+  padding-bottom: 100%;
+  background: linear-gradient(178deg, #F3E4C2 0%, #E2CEA5 60%, #D3BC90 100%);
+  clip-path: polygon(0 0, 100% 0, 50% 46%);
+  box-shadow: inset 0 -1px 0 rgba(140, 112, 72, .30);
+}
+
+.envelope:hover { transform: translate(-1px, -3px) translateZ(34px); box-shadow: var(--sh-lift); }
+.envelope:hover .env-flap { transform: rotateX(-26deg); }
+.envelope:active { transform: translate(2px, 3px) translateZ(34px); box-shadow: var(--sh-press); }
+
+.env-label {
+  position: relative;
+  display: block;
+  margin-top: 1.1em;
+  font-family: var(--f-sans);
+  font-size: .68em;
+  letter-spacing: .46em;
+  text-indent: .46em;
+  color: #6B4A1E;
+  text-shadow: 0 1px 0 rgba(255, 250, 232, .85), 0 -1px 0 rgba(110, 74, 24, .25);
+}
+
+.cov-hint {
+  position: relative;
+  margin: 0;
+  font-size: .62em;
+  letter-spacing: .18em;
+  color: var(--c-ink-3);
+}
+
+
+/* ==========================================================================
+   08 第 2 页 · 档案
+   --------------------------------------------------------------------------
+   左边一个小人"站"在纸上，右边一张斜贴的档案卡（带两处胶带痕）。
+   ========================================================================== */
+.arch-wrap {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  gap: .6em;
+}
+
+/* 左：站立的小人。这一页是右页（内侧在左），所以小人贴左、留出内侧装订区 */
+.arch-cast {
+  position: relative;
+  flex: 0 0 34%;
+  min-height: 0;
+}
+
+/* 右：档案卡 */
+.arch-card {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  padding: 1.35em 1.15em 1.15em;
+  transform: rotate(-1.6deg);
+  transition: transform .3s var(--ease), box-shadow .3s var(--ease);
+}
+.arch-card:hover { transform: rotate(-1.2deg) translate(-1px, -3px); }
+
+.arch-kicker {
+  margin: 0 0 .18em;
+  font-family: var(--f-sans);
+  font-size: .56em;
+  letter-spacing: .34em;
+  color: var(--c-ink-3);
+}
+
+.arch-title {
+  margin: 0 0 .75em;
+  font-size: 1.5em;
+  letter-spacing: .18em;
+  color: var(--c-maroon);
+  text-shadow: 0 1px 0 rgba(255, 250, 232, .8), 0 -1px 0 rgba(110, 44, 38, .28);
+}
+
+/* 档案条目：左标签右内容，中间点线对齐 */
+.arch-list {
+  margin: 0 0 .95em;
+  padding: 0;
+  font-size: .8em;
+}
+.arch-list > div {
+  display: flex;
+  align-items: baseline;
+  gap: .5em;
+  padding: .34em 0;
+  border-bottom: 1px dotted rgba(140, 112, 72, .38);
+}
+.arch-list > div:last-child { border-bottom: 0; }
+
+.arch-list dt {
+  flex: 0 0 3.4em;
+  color: var(--c-ink-3);
+  letter-spacing: .22em;
+  font-size: .92em;
+}
+.arch-list dd {
+  margin: 0;
+  flex: 1;
+  color: var(--c-ink);
+  letter-spacing: .04em;
+}
+.arch-list dd b {
+  font-weight: 400;
+  color: var(--c-maroon);
+}
+
+/* 使用说明（手写体，像随手补上去的） */
+.use-note {
+  margin: .2em 0 .5em;
+  font-family: var(--f-hand);
+  font-size: .82em;
+  color: var(--c-ink-2);
+  letter-spacing: .05em;
+}
+.use-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-family: var(--f-hand);
+  font-size: .84em;
+  color: var(--c-ink);
+}
+.use-list li {
+  display: flex;
+  align-items: baseline;
+  gap: .5em;
+  padding: .26em 0;
+}
+.use-list .num {
+  flex: 0 0 1.5em;
+  font-family: var(--f-sans);
+  font-size: .72em;
+  color: var(--c-gold);
+  letter-spacing: .1em;
+}
+
+/* 暗红的圆章，压在卡片右下角外沿 */
+.stamp {
+  position: absolute;
+  right: -.9em;
+  bottom: -1.1em;
+  width: 4.2em; height: 4.2em;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 1.5px dashed rgba(140, 58, 51, .55);
+  color: rgba(140, 58, 51, .62);
+  font-family: var(--f-serif);
+  font-size: .58em;
+  letter-spacing: .16em;
+  line-height: 1.4;
+  text-align: center;
+  transform: rotate(-9deg);
+  box-shadow: 0 1px 2px rgba(90, 40, 32, .18);
+}
+
+
+/* ==========================================================================
+   09 第 3 页 · 鸡蛋王国
+   --------------------------------------------------------------------------
+   四张纸雕关卡卡：2×2。每张都像从纸上"剪下来"的一小块，能拿起来。
+   ========================================================================== */
+.eggs-head { flex: 0 0 auto; }
+
+.lv-grid {
+  flex: 1;
+  min-height: 0;
+  margin: .2em 0 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-auto-rows: 1fr;
+  gap: .7em;
+}
+
+.lv-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  padding: .95em .85em .8em;
+  border-radius: 2px;
+  /* 每张卡的强调色不同，但都压在低饱和区间里 */
+  --acc: #8C3A33;
+  background-color: var(--c-kraft);
+  background-image:
+    linear-gradient(158deg, rgba(255, 253, 244, .60), rgba(255, 253, 244, 0) 44%),
+    url("../art/paper-kraft.jpg");
+  background-size: cover, cover;
+  box-shadow: var(--sh-card);
+  transform: rotate(var(--r, 0deg));
+  transition: transform .3s var(--ease), box-shadow .3s var(--ease);
+  will-change: transform;
+}
+.lv-card:nth-child(1) { --r: -.8deg; --acc: #8C3A33; }
+.lv-card:nth-child(2) { --r:  .7deg; --acc: #B08640; }
+.lv-card:nth-child(3) { --r:  .5deg; --acc: #2E3F58; }
+.lv-card:nth-child(4) { --r: -.6deg; --acc: #6E7A52; }
+
+/* 拿起：抬起 + 略微扶正（像真的把纸片从桌上拿起来） */
+.lv-card:hover,
+.lv-card:focus-visible {
+  transform: rotate(0deg) translate(-1px, -5px) scale(1.015);
+  box-shadow: var(--sh-lift);
+  outline: none;
+}
+.lv-card:active {
+  transform: rotate(0deg) translate(2px, 3px) scale(.995);
+  box-shadow: var(--sh-press);
+  transition-duration: .12s;
+}
+
+/* 卡片左侧的强调色书口 */
+.lv-card::before {
+  content: "";
+  position: absolute;
+  left: 0; top: .8em; bottom: .8em;
+  width: 3px;
+  background: var(--acc);
+  opacity: .55;
+  box-shadow: 1px 0 0 rgba(255, 253, 244, .55);
+}
+
+.lv-no {
+  position: absolute;
+  right: .7em;
+  top: .6em;
+  font-family: var(--f-serif);
+  font-size: .62em;
+  letter-spacing: .18em;
+  color: var(--acc);
+  opacity: .7;
+}
+
+/* CSS 画的蛋：外圈蛋白 + 内圈蛋黄，靠内外阴影做出球面感 */
+.lv-egg {
+  position: relative;
+  display: block;
+  width: 2.5em;
+  height: 3.1em;
+  margin: .1em 0 .55em;
+  border-radius: 50% 50% 48% 48% / 58% 58% 42% 42%;
+  background: linear-gradient(150deg, #FFFCF2 0%, #F6EEDC 46%, #E4D7BE 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .95),
+    inset -2px -3px 5px rgba(150, 124, 88, .30),
+    1px 2px 3px rgba(86, 66, 42, .28),
+    3px 6px 9px -4px rgba(86, 66, 42, .30);
+}
+.lv-egg i {
+  position: absolute;
+  left: 50%; top: 46%;
+  width: 1.15em; height: 1.05em;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: radial-gradient(circle at 34% 28%, #F0C566 0%, #DCA63F 58%, #B9802A 100%);
+  box-shadow:
+    inset 0 -1px 2px rgba(110, 74, 24, .45),
+    inset 0 1px 1px rgba(255, 240, 200, .70),
+    0 1px 2px rgba(110, 74, 24, .30);
+}
+
+.lv-card h3 {
+  margin: 0 0 .3em;
+  font-size: .92em;
+  letter-spacing: .06em;
+  color: var(--c-ink);
+}
+.lv-card p {
+  margin: 0;
+  font-size: .72em;
+  line-height: 1.62;
+  color: var(--c-ink-2);
+}
+
+
+/* ==========================================================================
+   10 第 4 页 · 地图
+   --------------------------------------------------------------------------
+   微缩凹凸地形：几层手撕纸的山峦 + 等高线虚线 + 一条会呼吸的路线。
+   刻意不画任何国界 / 省界——只做"纸雕风景"，不做地图测绘。（合规）
+   ========================================================================== */
+.map-board {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  margin: .3em 0 .5em;
+  border-radius: 2px;
+  overflow: hidden;
+  background-color: #EADFC4;
+  background-image:
+    linear-gradient(170deg, rgba(255, 253, 244, .55), rgba(255, 253, 244, 0) 40%),
+    url("../art/paper.jpg");
+  background-size: cover, cover;
+  box-shadow: var(--sh-card);
+}
+
+/* 等高线：极细的虚线环，一路往里收，制造"高起来"的错觉 */
+.map-contour {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: .55;
+}
+.map-contour path {
+  fill: none;
+  stroke: rgba(140, 112, 72, .45);
+  stroke-width: .8;
+  stroke-dasharray: 3 4;
+}
+
+/* 纸雕山峦：三层，越靠前越深，每层都有自己的投影 */
+.terrain { position: absolute; inset: 0; }
+.terrain svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.t1 { fill: #D7C7A4; }
+.t2 { fill: #C7B287; }
+.t3 { fill: #B49B6D; }
+
+/* 路线：虚线 + 柔和发光（下面垫一条模糊的同款路径） */
+.route-glow { fill: none; stroke: rgba(140, 58, 51, .30); stroke-width: 5; stroke-linecap: round; filter: blur(3px); }
+.route-line {
+  fill: none;
+  stroke: #A8544A;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-dasharray: 5 6;
+  opacity: .85;
+  animation: route-flow 12s linear infinite;
+}
+@keyframes route-flow {
+  to { stroke-dashoffset: -110; }
+}
+
+/* 站点标记：一枚纸钉 + 名字牌 */
+.pin {
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: .3em;
+  padding: 0;
+  transition: transform .3s var(--ease);
+  z-index: 3;
+}
+.pin:hover, .pin:focus-visible { transform: translate(-50%, -50%) translateY(-3px); outline: none; }
+
+.pin__dot {
+  width: .82em;
+  height: .82em;
+  border-radius: 50%;
+  background: radial-gradient(circle at 34% 30%, #C9705F 0%, #8C3A33 70%);
+  box-shadow:
+    0 0 0 .28em rgba(140, 58, 51, .14),
+    0 0 0 .6em rgba(140, 58, 51, .06),
+    1px 2px 3px rgba(70, 40, 28, .45);
+}
+
+.pin__name {
+  padding: .1em .5em;
+  font-size: .62em;
+  letter-spacing: .16em;
+  color: #5C4630;
+  background: rgba(255, 251, 238, .92);
+  border-radius: 1px;
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, .9) inset,
+    0 -1px 0 rgba(140, 112, 72, .18) inset,
+    1px 2px 2px rgba(86, 66, 42, .26);
+  white-space: nowrap;
+}
+
+/* 罗盘 */
+.compass {
+  position: absolute;
+  right: .8em;
+  bottom: .8em;
+  width: 3.1em;
+  height: 3.1em;
+  border-radius: 50%;
+  border: 1px solid rgba(140, 112, 72, .40);
+  background: radial-gradient(circle at 36% 30%, rgba(255, 253, 244, .85), rgba(234, 223, 196, .40));
+  box-shadow: 0 1px 2px rgba(86, 66, 42, .25);
+  display: grid;
+  place-items: center;
+  font-family: var(--f-sans);
+  font-size: .5em;
+  letter-spacing: .1em;
+  color: var(--c-ink-3);
+}
+.compass::before {
+  content: "";
+  position: absolute;
+  width: 1px; height: 76%;
+  background: linear-gradient(180deg, rgba(140, 58, 51, .85) 0 48%, rgba(90, 74, 54, .30) 48% 100%);
+}
+.compass::after {
+  content: "";
+  position: absolute;
+  width: 76%; height: 1px;
+  background: rgba(140, 112, 72, .28);
+}
+
+.map-note,
+.hand-note {
+  flex: 0 0 auto;
+  margin: 0;
+  font-family: var(--f-hand);
+  font-size: .78em;
+  letter-spacing: .08em;
+  color: var(--c-ink-2);
+  text-align: center;
+}
+
+/* 相册页底部那行手写批注 */
+.hand-note {
+  margin-top: .55em;
+  font-size: .72em;
+  color: var(--c-ink-3);
+}
+
+
+/* ==========================================================================
+   11 第 5 页 · 相册
+   --------------------------------------------------------------------------
+   拍立得散落在纸面上：每张自己一个角度、一个位置、一个层级。
+   角度范围严格控制在 -3° ~ 3°（你要求的），再多就变成"乱"。
+   ========================================================================== */
+.pola-field {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  margin-top: .3em;
+}
+
+.pola {
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  width: var(--w);
+  margin: 0;
+  padding: .42em .42em 0;
+  background: #FBF7EC;
+  border-radius: 1px;
+  transform: rotate(var(--r, 0deg));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .95),
+    1px 1.5px 0 0 #E8DFC9,
+    3px 5px 0 -1px #DCD2B8,
+    9px 15px 22px -8px rgba(70, 52, 32, .42),
+    20px 30px 44px -20px rgba(70, 52, 32, .34);
+  transition: transform .3s var(--ease), box-shadow .3s var(--ease), z-index 0s;
+  z-index: var(--z, 1);
+  will-change: transform;
+}
+
+/* 悬停：抬起、扶正、压到最上层 —— 这是"照片散在桌上被拿起"的手感 */
+.pola:hover {
+  transform: rotate(0deg) translate(-1px, -6px) scale(1.04);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .95),
+    2px 3px 0 0 #E8DFC9,
+    5px 8px 0 -1px #DCD2B8,
+    16px 26px 30px -8px rgba(70, 52, 32, .34),
+    34px 52px 64px -26px rgba(70, 52, 32, .30);
+  z-index: 9;
+}
+.pola:active {
+  transform: rotate(0deg) translate(2px, 4px) scale(1.0);
+  box-shadow: inset 0 2px 4px rgba(120, 95, 60, .30), 3px 5px 10px -3px rgba(70, 52, 32, .50);
+  transition-duration: .12s;
+}
+
+.pola img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  object-fit: cover;
+  background: #DED3BA;
+  /* 照片本身压进相纸里：内阴影 = 相纸边缘的凹槽 */
+  box-shadow: inset 0 0 0 1px rgba(140, 112, 72, .22), 0 1px 2px rgba(70, 52, 32, .18);
+}
+
+.pola figcaption {
+  padding: .42em .1em .5em;
+  font-family: var(--f-hand);
+  font-size: .62em;
+  line-height: 1.5;
+  color: #5B4630;
+  text-align: center;
+  letter-spacing: .02em;
+  min-height: 2.4em;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* 空白相纸上的手写批注（不硬写照片内容，只留一句） */
+.pola-note {
+  position: absolute;
+  left: 50%;
+  bottom: -2.4em;
+  width: 130%;
+  transform: translateX(-50%);
+  font-family: var(--f-hand);
+  font-size: .58em;
+  color: var(--c-ink-3);
+  text-align: center;
+  white-space: nowrap;
+}
+
+
+/* ==========================================================================
+   12 第 6 页 · 封底
+   --------------------------------------------------------------------------
+   深空蓝的环衬（endpaper），把整本书"收口"。
+   ========================================================================== */
+.page-back .pg-inner {
+  background-color: var(--c-navy);
+  background-image:
+    radial-gradient(90% 70% at 22% 8%, rgba(120, 150, 190, .22), rgba(120, 150, 190, 0) 60%),
+    linear-gradient(158deg, #33455E 0%, #2A3849 52%, #1E2A38 100%);
+  color: #E8DFC9;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 2em 1.8em;
+}
+
+/* 环衬上的星点：两层 radial 点阵，位置固定不闪 */
+.page-back .pg-inner::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: .65;
+  background-image:
+    radial-gradient(1.6px 1.6px at 18% 22%, rgba(255, 246, 220, .85), transparent),
+    radial-gradient(1.2px 1.2px at 68% 14%, rgba(255, 246, 220, .60), transparent),
+    radial-gradient(1.8px 1.8px at 82% 62%, rgba(255, 246, 220, .55), transparent),
+    radial-gradient(1.1px 1.1px at 34% 74%, rgba(255, 246, 220, .55), transparent),
+    radial-gradient(1.4px 1.4px at 56% 44%, rgba(255, 246, 220, .40), transparent),
+    radial-gradient(1px 1px at 12% 56%, rgba(255, 246, 220, .40), transparent),
+    radial-gradient(1px 1px at 88% 32%, rgba(255, 246, 220, .35), transparent);
+}
+
+.back-mark {
+  position: relative;
+  font-size: 1.5em;
+  letter-spacing: .22em;
+  text-indent: .22em;
+  color: #E6CF9B;
+  text-shadow:
+    0 1px 0 rgba(255, 246, 220, .35),
+    0 -1px 0 rgba(0, 0, 0, .55),
+    0 3px 8px rgba(0, 0, 0, .45);
+}
+
+.back-rule {
+  position: relative;
+  width: 5em;
+  height: 1px;
+  margin: 1.4em auto;
+  background: linear-gradient(90deg, rgba(230, 207, 155, 0), rgba(230, 207, 155, .7), rgba(230, 207, 155, 0));
+}
+
+.back-meta {
+  position: relative;
+  margin: 0;
+  font-family: var(--f-sans);
+  font-size: .62em;
+  line-height: 2.2;
+  letter-spacing: .24em;
+  color: rgba(232, 223, 201, .62);
+}
+
+
+/* ==========================================================================
+   13 翻页控件
+   ========================================================================== */
+.pager {
+  position: relative;
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 16px 0 22px;
+  font-family: var(--f-sans);
+}
+
+.pg-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 34px;
+  padding: 0 16px;
+  border-radius: 2px;
+  font-size: 12px;
+  letter-spacing: .14em;
+  color: #EADCC0;
+  background: linear-gradient(180deg, rgba(255, 244, 220, .16), rgba(255, 244, 220, .06));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 244, 220, .30),
+    inset 0 -1px 0 rgba(0, 0, 0, .30),
+    0 2px 0 rgba(0, 0, 0, .35),
+    0 6px 14px -4px rgba(0, 0, 0, .55);
+  transition: transform .3s var(--ease), box-shadow .3s var(--ease), color .3s var(--ease);
+}
+.pg-btn:hover:not(:disabled) {
+  color: #FFF6E2;
+  transform: translateY(-2px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 244, 220, .45),
+    inset 0 -1px 0 rgba(0, 0, 0, .30),
+    0 3px 0 rgba(0, 0, 0, .35),
+    0 12px 20px -6px rgba(0, 0, 0, .55);
+}
+.pg-btn:active:not(:disabled) {
+  transform: translateY(1px);
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, .45), 0 1px 0 rgba(0, 0, 0, .30);
+}
+.pg-btn:disabled { opacity: .34; cursor: default; }
+
+.pg-count {
+  min-width: 4.6em;
+  text-align: center;
+  font-size: 12px;
+  letter-spacing: .3em;
+  color: rgba(234, 220, 192, .72);
+  font-variant-numeric: tabular-nums;
+}
+
+
+/* ==========================================================================
+   14 响应式
+   --------------------------------------------------------------------------
+   窄屏（<=760px）：书从"双页展开"切成"单页竖排"。
+   引擎的 usePortrait 会在容器宽度小于高度时自动单页，
+   所以这里同步把容器改成单页比例，两边才不会打架。
+   ========================================================================== */
+@media (max-width: 760px) {
+  .book-stage {
+    --pw: min(92vw, calc((100vh - 178px) * .7429));
+    height: calc(var(--pw) * 1.3462);   /* 700 / 520 */
+  }
+  .book-tilt { transform: rotateX(3deg); }
+  .book-board { inset: -6px -5px -8px -5px; }
+  .book-shadow { filter: blur(12px); transform: translate(8px, 8px); }
+
+  .pg-inner { font-size: clamp(11px, 3.1vw, 14px); padding: 1.3em 1.15em 1em; }
+
+  .site-hd { font-size: 10px; letter-spacing: .16em; padding-top: 12px; }
+  .site-hd__mark span { display: none; }
+
+  .cov-title { font-size: 2.1em; letter-spacing: .12em; text-indent: .12em; }
+  .envelope { width: 66%; }
+
+  /* 档案页在单页模式下改成上下排：小人缩小站到顶部 */
+  .arch-wrap { flex-direction: column; gap: .4em; }
+  .arch-cast { flex: 0 0 26%; }
+  .arch-card { transform: rotate(-1.2deg); }
+
+  .lv-grid { gap: .55em; }
+  .lv-card { padding: .8em .7em .7em; }
+  .lv-card p { font-size: .68em; }
+  .lv-egg { width: 2em; height: 2.5em; }
+
+  .pager { gap: 10px; padding: 12px 0 18px; }
+  .pg-btn { height: 32px; padding: 0 12px; font-size: 11px; letter-spacing: .1em; }
+}
+
+/* 竖屏手机：封面上的两个人稍微挤一点，给书名让位 */
+@media (max-width: 420px) {
+  .cov-kicker { letter-spacing: .3em; }
+  .cov-sub { letter-spacing: .1em; }
+  .pola figcaption { font-size: .58em; }
+}
+
+/* 矮屏：把顶栏和底栏收掉，优先保证书完整可见 */
+@media (max-height: 720px) {
+  .site-hd { display: none; }
+  .book-stage {
+    --pw: min(94vw, 1040px, calc((100vh - 122px) * 1.4857));
+  }
+}
+
+/* 尊重系统「减少动态效果」设置 */
+@media (prefers-reduced-motion: reduce) {
+  .route-line { animation: none; }
+  .par { transition: none; transform: none; }
+  * { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+}
+
+
+/* ==========================================================================
+   15 无插件兜底
+   --------------------------------------------------------------------------
+   如果两个 CDN 都没加载上（断网 / 被墙），StPageFlip 会缺失。
+   这时 JS 会往 <html> 加 .no-flip，页面退化成"可以左右滑的几张纸"，
+   绝不会白屏 —— 生日当天不能因为一个 CDN 打不开就没东西看。
+   ========================================================================== */
+.no-flip .book-stage {
+  --pw: min(94vw, 1040px);
+  height: auto;
+}
+.no-flip .book-tilt { position: static; transform: none; }
+.no-flip .book {
+  position: static;
+  display: flex;
+  gap: 0;
+  width: auto !important;
+  height: auto !important;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  -webkit-overflow-scrolling: touch;
+}
+.no-flip .page {
+  position: relative !important;
+  display: block !important;
+  flex: 0 0 min(86vw, 460px);
+  height: 620px;
+  scroll-snap-align: center;
+  box-shadow: var(--sh-paper);
+}
+.no-flip .page + .page { margin-left: 18px; }
+.no-flip .book-board, .no-flip .book-shadow { display: none; }
