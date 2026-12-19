@@ -669,8 +669,8 @@
       function qRow(prefix, from, to, tiltBase) {
         var out = '';
         for (var k = from; k <= to; k++) {
-          var nn = ('0' + k).slice(-2);
-          var src = 'assets/placeholder/sticker-' + prefix + nn + '.webp?v=2068';
+          var nn = ('0' + ((k - 1) % 20 + 1)).slice(-2);
+          var src = 'assets/placeholder/sticker-' + nn + '.webp?v=2069';
           out += polaroid({ t: src, f: src, c: '', tilt: tiltOf(k + tiltBase), q: true });
         }
         return out;
